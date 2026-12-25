@@ -55,11 +55,11 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#f7f4ec}tr.on td{background:v
     <div class="row" style="justify-content:space-between"><span class="mute small" id="who"></span><span class="row"><button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></span></div>
     <div class="card"><div class="stats" id="stats"></div></div>
     <div class="row">
-      <select id="fsite" aria-label="Lọc theo môn"><option value="">Mọi môn</option></select>
+      <select id="fsite" aria-label="Lọc theo môn"><option value="">Mọi môn (tất cả tài khoản)</option></select>
       <input id="fq" placeholder="Tìm tên hoặc email…" aria-label="Tìm tên hoặc email" style="flex:1 1 220px">
     </div>
     <p id="msg" class="small"></p>
-    <div class="card scroll"><table><thead><tr><th>Người học</th><th>Môn gần nhất</th><th>Đăng ký</th><th>Lần gần nhất</th><th>Số lượt</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="card scroll"><table><thead><tr><th>Người học</th><th>Môn đã vào</th><th>Đăng ký</th><th>Lần gần nhất</th><th>Số lượt</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <p class="mute small">Một lượt = một lần mở web (mỗi tab trình duyệt tính một lần). Mỗi tài khoản là một dòng. Nút Xóa thống kê chỉ xóa lượt vào, không xóa tài khoản (muốn khóa tài khoản: Supabase › Authentication › Users). Link claude.ai cũ không ghi được.</p>
   </section>
 </main>
@@ -124,12 +124,14 @@ async function load() {
     for (const l of ls) { const r = byId.get(l.id) || { id: l.id, name: l.name, email: l.email, confirmed: true, first_seen: l.first_seen }; Object.assign(r, { name: r.name || l.name, email: r.email || l.email, site: l.site, last_seen: l.last_seen, visits: l.visits, stats: true }); byId.set(l.id, r); }
     rows = [...byId.values()].sort((x, y) => String(y.last_seen || y.first_seen).localeCompare(String(x.last_seen || x.first_seen)));
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
-    const recent = await api(`visits?select=at&at=gte.${since}&limit=10000`);
+    const [recent, vs] = await Promise.all([api(`visits?select=at&at=gte.${since}&limit=10000`), api('visits?select=learner_id,site&limit=50000')]);
+    const seen = new Map(); for (const v of vs) { if (!seen.has(v.learner_id)) seen.set(v.learner_id, new Set()); seen.get(v.learner_id).add(v.site); }
+    for (const r of rows) { r.sites = seen.get(r.id) || new Set(); if (r.site) r.sites.add(r.site); }
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const st = $('stats'); st.textContent = '';
     for (const [n, l] of [[rows.length, 'tài khoản'], [recent.filter((v) => new Date(v.at) >= today).length, 'lượt vào hôm nay'], [recent.length, 'lượt vào 7 ngày qua']]) { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; d.append(b, l); st.append(d); }
     const fs = $('fsite'); const cur = fs.value; fs.length = 1;
-    for (const x of [...new Set(rows.map((r) => r.site).filter(Boolean))]) { const o = document.createElement('option'); o.value = x; o.textContent = SITES[x] || x; fs.append(o); }
+    for (const x of ['nnh', 'dnh', 'c4', 'ktqt', 'ktvv']) { const o = document.createElement('option'); o.value = x; o.textContent = `${SITES[x]} (${rows.filter((r) => r.sites.has(x)).length})`; fs.append(o); }
     fs.value = cur;
     m.textContent = rows.length ? '' : 'Chưa có ai đăng ký.';
     render();
@@ -138,12 +140,12 @@ async function load() {
 function render() {
   const s = $('fsite').value, q = $('fq').value.trim().toLowerCase();
   const tb = $('tb'); tb.textContent = '';
-  for (const r of rows.filter((r) => (!s || r.site === s) && (!q || (r.name + ' ' + (r.email || '')).toLowerCase().includes(q)))) {
+  for (const r of rows.filter((r) => (!s || (r.sites && r.sites.has(s))) && (!q || (r.name + ' ' + (r.email || '')).toLowerCase().includes(q)))) {
     const tr = document.createElement('tr'); tr.className = 'pick' + (r.id === openId ? ' on' : '');
     const who = document.createElement('td'); const nb = document.createElement('b'); nb.textContent = r.name || '(chưa đặt tên)'; const em = document.createElement('div'); em.className = 'email'; em.textContent = r.email || '(không rõ email)'; who.append(nb, em);
     if (r.confirmed === false) { const p = document.createElement('span'); p.className = 'pill warn'; p.textContent = 'chưa xác nhận email'; who.append(p); }
     tr.append(who);
-    for (const [lab, v] of [['Môn gần nhất', r.site ? (SITES[r.site] || r.site) : 'chưa vào học'], ['Đăng ký', fmt(r.first_seen)], ['Lần gần nhất', fmt(r.last_seen)], ['Số lượt', r.visits]]) { const td = document.createElement('td'); td.dataset.l = lab; td.textContent = v; tr.append(td); }
+    for (const [lab, v] of [['Môn đã vào', r.sites && r.sites.size ? [...r.sites].map((x) => SITES[x] || x).join(', ') : 'chưa vào học'], ['Đăng ký', fmt(r.first_seen)], ['Lần gần nhất', fmt(r.last_seen)], ['Số lượt', r.visits]]) { const td = document.createElement('td'); td.dataset.l = lab; td.textContent = v; tr.append(td); }
     const td = document.createElement('td');
     if (r.stats) { const del = document.createElement('button'); del.textContent = 'Xóa thống kê'; del.className = 'small';
       del.addEventListener('click', async (e) => { e.stopPropagation(); if (del.dataset.ask) { try { await api(`learners?id=eq.${r.id}`, { method: 'DELETE' }); delete hist[r.id]; load(); } catch (err) { $('msg').textContent = err.message; } } else { del.dataset.ask = 1; del.textContent = 'Bấm lần nữa để xóa'; } });
