@@ -27,13 +27,22 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#f7f4ec}tr.on td{background:v
 .hist{background:#fafaf7}
 .hist ol{margin:6px 0;padding-left:22px;max-height:320px;overflow:auto}
 .err{color:var(--bad);font-weight:600}
+.email{color:var(--mute);font-size:14px;overflow-wrap:anywhere}.pill.warn{background:#fdf0dc;color:#8a5a00}
 .pill{display:inline-block;background:var(--soft);color:var(--acc);border-radius:20px;padding:0 10px;font-size:13px;font-weight:700}
+@media (max-width:640px){
+  thead{display:none}
+  tr.pick{display:block;border-bottom:1px solid var(--line);padding:6px 0}
+  tr.pick td{display:block;border:0;padding:3px 6px}
+  tr.pick td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font-size:14px}
+  tr.hist,tr:has(>td.hist){display:block}
+  td.hist{display:block}
+}
 </style>
 </head>
 <body>
 <main>
   <h1>Quản lý người học</h1>
-  <p class="mute">Danh sách tài khoản đã đăng ký trên các trang ôn tập và lịch sử vào web của họ. Chỉ chủ trang đăng nhập được mới xem được.</p>
+  <p class="mute">Mọi tài khoản đã đăng ký (tên, email) và lịch sử vào web của họ. Bấm vào một dòng để xem lịch sử. Chỉ chủ trang đăng nhập được mới xem được.</p>
 
   <section class="card" id="login" hidden>
     <h2>Đăng nhập</h2>
@@ -50,8 +59,8 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#f7f4ec}tr.on td{background:v
       <input id="fq" placeholder="Tìm tên hoặc email…" aria-label="Tìm tên hoặc email" style="flex:1 1 220px">
     </div>
     <p id="msg" class="small"></p>
-    <div class="card scroll"><table><thead><tr><th>Tên</th><th>Email</th><th>Môn gần nhất</th><th>Lần đầu</th><th>Lần gần nhất</th><th>Số lượt</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-    <p class="mute small">Một lượt = một lần mở web (mỗi tab trình duyệt tính một lần). Mỗi tài khoản là một dòng. Nút Xóa chỉ xóa thống kê lượt vào, không xóa tài khoản (muốn khóa tài khoản: Supabase › Authentication › Users). Link claude.ai cũ không ghi được.</p>
+    <div class="card scroll"><table><thead><tr><th>Người học</th><th>Môn gần nhất</th><th>Đăng ký</th><th>Lần gần nhất</th><th>Số lượt</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="mute small">Một lượt = một lần mở web (mỗi tab trình duyệt tính một lần). Mỗi tài khoản là một dòng. Nút Xóa thống kê chỉ xóa lượt vào, không xóa tài khoản (muốn khóa tài khoản: Supabase › Authentication › Users). Link claude.ai cũ không ghi được.</p>
   </section>
 </main>
 <script>
@@ -102,37 +111,51 @@ $('reload').addEventListener('click', () => load());
 $('fsite').addEventListener('change', render); $('fq').addEventListener('input', render);
 
 let rows = [], openId = '', hist = {};
+const rpc = (fn) => api('rpc/' + fn, { method: 'POST', body: '{}' });
 async function load() {
-  $('msg').textContent = 'Đang tải…';
+  const m = $('msg'); m.className = 'small'; m.textContent = 'Đang tải…';
   try {
-    rows = await api('learners?select=*&order=last_seen.desc&limit=5000');
+    let owner;
+    try { owner = await rpc('is_owner'); } catch (err) { throw new Error('Cơ sở dữ liệu chưa cập nhật: hãy chạy lại toàn bộ file supabase-setup.sql mới nhất trong Supabase › SQL Editor.'); }
+    if (!owner) { rows = []; render(); $('stats').textContent = ''; m.className = 'small err'; m.textContent = 'Tài khoản này chưa được ghi là chủ trang nên không xem được danh sách. Nếu đây là tài khoản của bạn: vào Supabase › SQL Editor, chạy lại file supabase-setup.sql (phần 3 ở cuối file ghi bạn là chủ trang).'; return; }
+    const [accs, ls] = await Promise.all([rpc('owner_accounts').catch(() => []), api('learners?select=*&limit=5000')]);
+    const byId = new Map();
+    for (const a of accs || []) byId.set(a.id, { id: a.id, name: a.name || (a.email || '').split('@')[0], email: a.email, confirmed: a.confirmed, site: '', first_seen: a.created_at, last_seen: a.last_sign_in_at, visits: 0, stats: false });
+    for (const l of ls) { const r = byId.get(l.id) || { id: l.id, name: l.name, email: l.email, confirmed: true, first_seen: l.first_seen }; Object.assign(r, { name: r.name || l.name, email: r.email || l.email, site: l.site, last_seen: l.last_seen, visits: l.visits, stats: true }); byId.set(l.id, r); }
+    rows = [...byId.values()].sort((x, y) => String(y.last_seen || y.first_seen).localeCompare(String(x.last_seen || x.first_seen)));
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const recent = await api(`visits?select=at&at=gte.${since}&limit=10000`);
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const st = $('stats'); st.textContent = '';
-    for (const [n, l] of [[rows.length, 'người học'], [recent.filter((v) => new Date(v.at) >= today).length, 'lượt vào hôm nay'], [recent.length, 'lượt vào 7 ngày qua']]) { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; d.append(b, l); st.append(d); }
+    for (const [n, l] of [[rows.length, 'tài khoản'], [recent.filter((v) => new Date(v.at) >= today).length, 'lượt vào hôm nay'], [recent.length, 'lượt vào 7 ngày qua']]) { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; d.append(b, l); st.append(d); }
     const fs = $('fsite'); const cur = fs.value; fs.length = 1;
-    for (const s of [...new Set(rows.map((r) => r.site))]) { const o = document.createElement('option'); o.value = s; o.textContent = SITES[s] || s; fs.append(o); }
+    for (const x of [...new Set(rows.map((r) => r.site).filter(Boolean))]) { const o = document.createElement('option'); o.value = x; o.textContent = SITES[x] || x; fs.append(o); }
     fs.value = cur;
-    $('msg').textContent = rows.length ? '' : 'Chưa có ai, hoặc tài khoản này không phải chủ trang (chỉ email chủ trang mới xem được).';
+    m.textContent = rows.length ? '' : 'Chưa có ai đăng ký.';
     render();
-  } catch (err) { $('msg').textContent = err.message; $('msg').className = 'small err'; }
+  } catch (err) { m.textContent = err.message; m.className = 'small err'; }
 }
 function render() {
   const s = $('fsite').value, q = $('fq').value.trim().toLowerCase();
   const tb = $('tb'); tb.textContent = '';
   for (const r of rows.filter((r) => (!s || r.site === s) && (!q || (r.name + ' ' + (r.email || '')).toLowerCase().includes(q)))) {
     const tr = document.createElement('tr'); tr.className = 'pick' + (r.id === openId ? ' on' : '');
-    for (const v of [r.name, r.email || '', SITES[r.site] || r.site, fmt(r.first_seen), fmt(r.last_seen), r.visits]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
-    const td = document.createElement('td'); const del = document.createElement('button'); del.textContent = 'Xóa'; del.className = 'small';
-    del.addEventListener('click', async (e) => { e.stopPropagation(); if (del.dataset.ask) { try { await api(`learners?id=eq.${r.id}`, { method: 'DELETE' }); load(); } catch (err) { $('msg').textContent = err.message; } } else { del.dataset.ask = 1; del.textContent = 'Bấm lần nữa để xóa'; } });
-    td.append(del); tr.append(td);
+    const who = document.createElement('td'); const nb = document.createElement('b'); nb.textContent = r.name || '(chưa đặt tên)'; const em = document.createElement('div'); em.className = 'email'; em.textContent = r.email || '(không rõ email)'; who.append(nb, em);
+    if (r.confirmed === false) { const p = document.createElement('span'); p.className = 'pill warn'; p.textContent = 'chưa xác nhận email'; who.append(p); }
+    tr.append(who);
+    for (const [lab, v] of [['Môn gần nhất', r.site ? (SITES[r.site] || r.site) : 'chưa vào học'], ['Đăng ký', fmt(r.first_seen)], ['Lần gần nhất', fmt(r.last_seen)], ['Số lượt', r.visits]]) { const td = document.createElement('td'); td.dataset.l = lab; td.textContent = v; tr.append(td); }
+    const td = document.createElement('td');
+    if (r.stats) { const del = document.createElement('button'); del.textContent = 'Xóa thống kê'; del.className = 'small';
+      del.addEventListener('click', async (e) => { e.stopPropagation(); if (del.dataset.ask) { try { await api(`learners?id=eq.${r.id}`, { method: 'DELETE' }); delete hist[r.id]; load(); } catch (err) { $('msg').textContent = err.message; } } else { del.dataset.ask = 1; del.textContent = 'Bấm lần nữa để xóa'; } });
+      td.append(del); }
+    tr.append(td);
     tr.addEventListener('click', () => toggle(r.id));
     tb.append(tr);
     if (r.id === openId) {
-      const hr = document.createElement('tr'); const hd = document.createElement('td'); hd.colSpan = 7; hd.className = 'hist';
+      const hr = document.createElement('tr'); const hd = document.createElement('td'); hd.colSpan = 6; hd.className = 'hist';
       const h = hist[r.id];
       if (!h) hd.textContent = 'Đang tải lịch sử…';
+      else if (!h.length) hd.textContent = 'Chưa có lượt vào nào được ghi.';
       else { const t = document.createElement('b'); t.textContent = `Lịch sử vào web (${h.length} lượt gần nhất)`; const ol = document.createElement('ol');
         for (const v of h) { const li = document.createElement('li'); li.textContent = `${fmt(v.at)} · ${SITES[v.site] || v.site} · mở ${v.page || '#home'} · ${/Mobi|Android/i.test(v.ua || '') ? 'điện thoại' : 'máy tính'}`; ol.append(li); }
         hd.append(t, ol); }
