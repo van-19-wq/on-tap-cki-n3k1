@@ -69,7 +69,7 @@ const URL_ = 'https://facddkqfjzlgaqqqvztl.supabase.co', KEY = 'eyJhbGciOiJIUzI1
 const SITES = { nnh: 'Ngôn ngữ học', dnh: 'Khái quát TQ', c4: '4C', ktqt: 'Kinh tế quốc tế', ktvv: 'Kinh tế vi mô – vĩ mô', all: 'MY STUDY HUB' };
 const $ = (i) => document.getElementById(i);
 const SKEY = 'admin.session';
-let ses = null; try { ses = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch {}
+let ses = null; try { ses = JSON.parse(localStorage.getItem(SKEY) || 'null') || JSON.parse(localStorage.getItem('cki.auth') || 'null'); } catch {}
 const save = (s) => { ses = s; try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch {} };
 const fmt = (t) => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '';
 

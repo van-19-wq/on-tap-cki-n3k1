@@ -47,6 +47,150 @@
     <h1>Study Portal<span class="zh">学习门户</span></h1>
     <p class="lead">Chọn môn để vào website ôn tập riêng của môn đó. Mỗi website có bài học, bài tập, flashcard, đề thi và tiến độ học tập riêng.</p>
   </header>
+  <style>
+    [hidden]{display:none!important}
+    body.signed-out .grid, body.signed-out h2, body.signed-out .note { display: none }
+    .acct { max-width: 520px; margin: 0 auto 34px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 26px; border-top: 8px solid #9cc3ea }
+    .acct h3 { margin: 6px 0 4px; font-size: 24px }
+    .acct p { margin: 6px 0 }
+    .acct form { display: grid; gap: 12px; margin-top: 12px }
+    .acct label { display: grid; gap: 4px; font-weight: 600 }
+    .acct input { font: inherit; font-size: 16px; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px }
+    .acct button { font: inherit; cursor: pointer }
+    .acct .pri { min-height: 48px; border: 0; border-radius: 12px; background: #2b5b8f; color: #fff; font-weight: 700; font-size: 17px }
+    .acct .tabs { display: inline-flex; gap: 4px; padding: 4px; background: #f1f3f6; border-radius: 14px }
+    .acct .tabs button { border: 0; background: none; padding: 8px 18px; border-radius: 10px; font-weight: 600; color: #5d6878; min-height: 40px }
+    .acct .tabs button.on { background: #fff; color: #2b5b8f; box-shadow: 0 1px 4px rgba(0,0,0,.12) }
+    .acct .link { border: 0; background: none; color: #2b5b8f; text-decoration: underline; padding: 0; font-size: 15px }
+    .acct .bad { color: #b8402f; font-weight: 600 }
+    .acct .ok { background: #e9f6ec; border: 1px solid #b7dfc1; color: #1d5b2c; border-radius: 12px; padding: 10px 14px }
+    .acct .hint { background: #fff6e0; border-radius: 12px; padding: 10px 14px; font-size: 14px; color: #5d4a1c }
+    .me-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: -10px 0 28px; color: #5d6878 }
+    .me-bar b { color: #1f2a37 }
+    .me-bar button { font: inherit; font-size: 15px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 14px; cursor: pointer; min-height: 40px }
+  </style>
+
+  <div class="me-bar" id="me-bar" hidden>Đang đăng nhập: <b id="me-name"></b> <span id="me-email"></span> <button id="me-out" type="button">Đăng xuất</button></div>
+
+  <section class="acct" id="acct" hidden>
+    <div class="tabs" role="tablist"><button type="button" data-m="signup">Đăng ký</button><button type="button" data-m="login">Đăng nhập</button></div>
+    <h3 id="a-title"></h3>
+    <p id="a-lead" style="color:#5d6878"></p>
+    <form id="a-form">
+      <label id="f-name">Tên hiển thị<input id="a-name" maxlength="40" autocomplete="nickname" placeholder="Ví dụ: Minh Anh"></label>
+      <label id="f-email">Email<input id="a-email" type="email" required autocomplete="email" placeholder="ban@vi-du.com"></label>
+      <label id="f-pw">Mật khẩu<input id="a-pw" type="password"></label>
+      <label id="f-pw2">Nhập lại mật khẩu<input id="a-pw2" type="password" autocomplete="new-password"></label>
+      <button class="pri" id="a-btn" type="submit"></button>
+    </form>
+    <p class="bad" id="a-err" role="alert" hidden></p>
+    <p class="ok" id="a-ok" role="status" hidden></p>
+    <p id="a-forgot"><button type="button" class="link" data-m="reset">Quên mật khẩu?</button></p>
+    <p id="a-back"><button type="button" class="link" data-m="login">← Quay lại đăng nhập</button></p>
+    <p class="hint"><b>Lưu ý:</b> đăng nhập một lần ở đây là dùng được cả 5 môn. Chủ trang web xem được tên hiển thị, email, thời điểm bạn vào web và loại thiết bị, để quản lý người học. Câu trả lời và ghi chú của bạn chỉ bạn xem được.</p>
+  </section>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const URL_ = 'https://facddkqfjzlgaqqqvztl.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhY2Rka3FmanpsZ2FxcXF2enRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxOTE2ODksImV4cCI6MjExMzc2NzY4OX0.2m7glGMq1NQaSpBXrOJcn7u5Mp_mlBXZjAU00tWq2Bs';
+    const $ = (i) => document.getElementById(i);
+    const SKEY = 'cki.auth';
+    const H = { apikey: KEY, 'Content-Type': 'application/json' };
+    const MSG = { invalid_credentials: 'Sai email hoặc mật khẩu.', email_not_confirmed: 'Email chưa được xác nhận. Mở hộp thư (cả mục Spam) và bấm link xác nhận trước.', user_already_exists: 'Email này đã có tài khoản. Hãy đăng nhập.', email_exists: 'Email này đã có tài khoản. Hãy đăng nhập.', weak_password: 'Mật khẩu quá yếu, cần ít nhất 6 ký tự.', over_email_send_rate_limit: 'Hệ thống đang gửi quá nhiều email, hãy thử lại sau ít phút.', over_request_rate_limit: 'Thử quá nhiều lần, chờ một lát rồi thử lại.', email_address_invalid: 'Email không hợp lệ.', signup_disabled: 'Trang đang tạm khóa đăng ký mới.', same_password: 'Mật khẩu mới phải khác mật khẩu cũ.' };
+    let ses = null; try { ses = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch {}
+    const save = (s) => { ses = s; try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch {} };
+    const fromAuth = (j) => { const u = j.user || {}; return { access_token: j.access_token, refresh_token: j.refresh_token, exp: Date.now() + (Number(j.expires_in || 3600) - 60) * 1000, user: { id: u.id, email: u.email || '', name: ((u.user_metadata && u.user_metadata.name) || (u.email || '').split('@')[0] || 'Người học').slice(0, 40) } }; };
+    async function call(path, body, token, method = 'POST') {
+      let r; try { r = await fetch(`${URL_}/auth/v1/${path}`, { method, headers: token ? { ...H, Authorization: `Bearer ${token}` } : H, body: JSON.stringify(body) }); } catch { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(MSG[j.error_code] || MSG[j.code] || j.msg || j.error_description || j.message || `Lỗi ${r.status}`);
+      return j;
+    }
+    const here = location.origin + location.pathname;
+    const params = new URLSearchParams(location.search);
+    // chỉ cho phép quay về một môn trong cùng trang (không mở địa chỉ lạ)
+    const next = (() => { const n = params.get('next') || ''; return /^(nnh|dnh|c4|ktqt|ktvv)\/(#[\w\-.:%]*)?$/.test(n) ? n : ''; })();
+    const goNext = () => { if (next) location.href = './' + next; else render(); };
+
+    let recovery = false;
+    // quay lại từ link trong email (xác nhận đăng ký / đặt lại mật khẩu)
+    if (location.hash.includes('access_token=')) {
+      const p = new URLSearchParams(location.hash.slice(1)); const at = p.get('access_token') || '';
+      let u = {}; try { u = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch {}
+      save(fromAuth({ access_token: at, refresh_token: p.get('refresh_token'), expires_in: p.get('expires_in'), user: { id: u.sub, email: u.email, user_metadata: u.user_metadata } }));
+      recovery = p.get('type') === 'recovery';
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    let mode = recovery ? 'newpw' : (localStorage.getItem('cki.hasAccount') ? 'login' : 'signup');
+    let linkErr = '';
+    if (location.hash.includes('error_description=')) { linkErr = 'Link trong email không dùng được: ' + new URLSearchParams(location.hash.slice(1)).get('error_description') + '. Hãy đăng nhập hoặc yêu cầu link mới.'; history.replaceState(null, '', location.pathname + location.search); }
+
+    const TXT = {
+      signup: ['Tạo tài khoản', 'Đăng ký một lần, lần sau chỉ cần đăng nhập. Tiến độ học được lưu theo tài khoản, mở ở máy nào cũng thấy.', 'Tạo tài khoản'],
+      login: ['Đăng nhập', 'Dùng email và mật khẩu bạn đã đăng ký.', 'Đăng nhập'],
+      reset: ['Quên mật khẩu', 'Nhập email đã đăng ký để nhận link đặt lại mật khẩu.', 'Gửi link đặt lại'],
+      newpw: ['Đặt mật khẩu mới', 'Nhập mật khẩu mới cho tài khoản của bạn.', 'Lưu mật khẩu'],
+    };
+    const show = (el, on) => { $(el).hidden = !on; };
+    function setMsg(err, ok) { $('a-err').textContent = err || ''; show('a-err', !!err); $('a-ok').textContent = ok || ''; show('a-ok', !!ok); }
+    function render() {
+      const signedIn = !!ses && mode !== 'newpw';
+      document.body.classList.toggle('signed-out', !signedIn);
+      show('acct', !signedIn); show('me-bar', signedIn);
+      if (signedIn) { $('me-name').textContent = ses.user.name; $('me-email').textContent = '(' + ses.user.email + ')'; checkOwner(); return; }
+      const [t, l, b] = TXT[mode];
+      $('a-title').textContent = t; $('a-lead').textContent = (next && mode !== 'newpw' ? 'Bạn cần đăng nhập để vào học. ' : '') + l; $('a-btn').textContent = b;
+      show('f-name', mode === 'signup'); show('f-email', mode !== 'newpw'); show('f-pw', mode !== 'reset'); show('f-pw2', mode === 'signup' || mode === 'newpw');
+      $('f-pw').firstChild.textContent = mode === 'newpw' ? 'Mật khẩu mới' : 'Mật khẩu';
+      $('a-pw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+      $('a-email').required = mode !== 'newpw';
+      show('a-forgot', mode === 'login'); show('a-back', mode === 'reset');
+      document.querySelectorAll('.acct .tabs button').forEach((x) => x.classList.toggle('on', x.dataset.m === (mode === 'signup' ? 'signup' : 'login')));
+      document.querySelector('.acct .tabs').hidden = mode === 'newpw';
+    }
+    document.querySelectorAll('.acct [data-m]').forEach((x) => x.addEventListener('click', () => { mode = x.dataset.m; setMsg(); render(); }));
+    $('a-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); setMsg();
+      const name = $('a-name').value.trim(), email = $('a-email').value.trim(), pw = $('a-pw').value, pw2 = $('a-pw2').value;
+      if (mode === 'signup' && !name) return setMsg('Nhập tên hiển thị.');
+      if ((mode === 'signup' || mode === 'newpw') && pw.length < 6) return setMsg('Mật khẩu cần ít nhất 6 ký tự.');
+      if ((mode === 'signup' || mode === 'newpw') && pw !== pw2) return setMsg('Hai lần nhập mật khẩu không khớp.');
+      if (mode === 'login' && !pw) return setMsg('Nhập mật khẩu.');
+      const btn = $('a-btn'); btn.disabled = true; const old = btn.textContent; btn.textContent = 'Đang xử lý…';
+      try {
+        if (mode === 'login') { save(fromAuth(await call('token?grant_type=password', { email, password: pw }))); localStorage.setItem('cki.hasAccount', '1'); $('a-pw').value = ''; goNext(); }
+        else if (mode === 'signup') {
+          const j = await call(`signup?redirect_to=${encodeURIComponent(here + location.search)}`, { email, password: pw, data: { name: name.slice(0, 40) } });
+          localStorage.setItem('cki.hasAccount', '1');
+          if (j.access_token) { save(fromAuth(j)); goNext(); }
+          else if (j.identities && j.identities.length === 0) setMsg(MSG.user_already_exists);
+          else { mode = 'login'; render(); setMsg('', 'Đã tạo tài khoản. Mở email (cả mục Spam), bấm link xác nhận là vào học được luôn.'); }
+        } else if (mode === 'reset') { await call(`recover?redirect_to=${encodeURIComponent(here)}`, { email }); setMsg('', 'Nếu email này có tài khoản, một link đặt lại mật khẩu đã được gửi tới. Mở email và bấm link đó.'); }
+        else { await call('user', { password: pw }, ses && ses.access_token, 'PUT'); mode = 'login'; setMsg('', 'Đã đổi mật khẩu.'); goNext(); }
+      } catch (err) { setMsg(err.message); } finally { btn.disabled = false; btn.textContent = old; }
+    });
+    $('me-out').addEventListener('click', () => {
+      const t = ses && ses.access_token; save(null); mode = 'login';
+      if (t) fetch(`${URL_}/auth/v1/logout`, { method: 'POST', headers: { ...H, Authorization: `Bearer ${t}` }, keepalive: true }).catch(() => {});
+      $('owner-card') && ($('owner-card').hidden = true); render();
+    });
+    async function token() {
+      if (!ses) return null; if (Date.now() < ses.exp) return ses.access_token;
+      try { const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: H, body: JSON.stringify({ refresh_token: ses.refresh_token }) });
+        if (r.status === 400 || r.status === 401) { save(null); render(); return null; } if (!r.ok) return null;
+        const s = fromAuth(await r.json()); save(s); return s.access_token; } catch { return null; }
+    }
+    async function checkOwner() {
+      const c = $('owner-card'); if (!c) return;
+      try { const t = await token(); if (!t) return;
+        const r = await fetch(`${URL_}/rest/v1/rpc/is_owner`, { method: 'POST', headers: { ...H, Authorization: `Bearer ${t}` }, body: '{}' });
+        c.hidden = !(r.ok && (await r.json()) === true); } catch {}
+    }
+    if (ses && next && mode !== 'newpw') { location.replace('./' + next); return; }
+    render(); if (linkErr) setMsg(linkErr);
+  });
+  </script>
+
   <div class="grid">
     <a class="card nnh" href="./nnh/">
       <div class="mark">语</div>
@@ -93,6 +237,11 @@
     </a>
   </div>
   <div class="note"><b>Chuyển dữ liệu học cũ:</b> mở <a href="https://claude.ai/artifact/BMmyfuc8qtirs8kxF38eTd#progress">MY STUDY HUB cũ</a> → Tiến độ học tập → Xuất file (.json). Sau đó vào từng website → “Nhập dữ liệu từ MY STUDY HUB cũ” và chọn file đó. Mỗi website chỉ lấy phần của môn mình. Hai website Kinh tế là môn mới nên không cần chuyển dữ liệu.</div>
+  <a id="owner-card" class="card owner" href="./admin.html" hidden style="--acc:#9cc3ea;--deep:#2b5b8f;margin-top:28px">
+    <div class="vi-t">Quản lý người học</div>
+    <div class="desc">Danh sách tài khoản đã đăng ký, email và lịch sử vào web. Chỉ bạn (chủ trang) thấy mục này.</div>
+    <span class="go">Mở trang quản lý →</span>
+  </a>
 </div>
 </body>
 </html>
