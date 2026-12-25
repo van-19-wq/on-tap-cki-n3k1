@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Portal – Cổng ôn tập 3 môn</title>
+<meta name="claude:search" content="Study portal: a navigation page with five cards linking to separate study websites – Chinese linguistics, China overview, 4C writing skills, world economy (世界经济概论) and micro/macroeconomics (微观经济宏观经济).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="fonts/ukai.css">
+<style>
+  :root { color-scheme: light; --ink: #1b2533; --muted: #5b6676; --line: #e3e7ee;
+    --kai: ZhKai, ZhKaiSelf, KaiTi, STKaiti, "Kaiti SC", serif; }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #fbfaf6; color: var(--ink); font: 17px/1.7 "Be Vietnam Pro", Inter, Arial, sans-serif }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 22px 64px }
+  header { text-align: center; margin-bottom: 36px }
+  .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-size: 14px; font-weight: 600; color: var(--muted) }
+  h1 { font-size: 40px; line-height: 1.25; margin: 6px 0 10px }
+  h1 .zh { font-family: var(--kai); font-weight: 400; font-size: .85em; color: #6a5a3a; display: block }
+  .lead { color: var(--muted); max-width: 640px; margin: 0 auto }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px }
+  .card { display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 28px 26px 26px; border-top: 8px solid var(--acc); text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(30,40,60,.08) }
+  .mark { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: var(--soft); color: var(--deep); font: 40px var(--kai) }
+  .zh-t { font-family: var(--kai); font-size: 30px; color: var(--deep); line-height: 1.3 }
+  .vi-t { font-size: 21px; font-weight: 700; margin-top: -6px }
+  .desc { color: var(--muted); font-size: 16px; flex: 1 }
+  .desc ul { margin: 6px 0 0; padding-left: 20px }
+  .go { align-self: flex-start; background: var(--deep); color: #fff; border-radius: 12px; padding: 11px 20px; font-weight: 600 }
+  .nnh { --acc: #9cc3ea; --soft: #e6f0fa; --deep: #2b5b8f }
+  .dnh { --acc: #9fd6b4; --soft: #e3f4e9; --deep: #2e7650 }
+  .c4  { --acc: #ecc896; --soft: #fbefe0; --deep: #9a5a22 }
+  .ktqt { --acc: #b3abe6; --soft: #eeebfa; --deep: #5a4fa6 }
+  .ktvv { --acc: #e7a9bc; --soft: #fbeaef; --deep: #a3475f }
+  .grid.two { grid-template-columns: repeat(2, 1fr) }
+  h2 { font-size: 20px; margin: 34px 0 14px; color: var(--muted); font-weight: 600 }
+  .note { margin-top: 36px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; font-size: 16px; color: var(--muted) }
+  .note b { color: var(--ink) } .note a { color: #2b5b8f }
+  @media (max-width: 900px) { .grid, .grid.two { grid-template-columns: 1fr } h1 { font-size: 32px } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ôn tập cuối kỳ</div>
+    <h1>Study Portal<span class="zh">学习门户</span></h1>
+    <p class="lead">Chọn môn để vào website ôn tập riêng của môn đó. Mỗi website có bài học, bài tập, flashcard, đề thi và tiến độ học tập riêng.</p>
+  </header>
+  <div class="grid">
+    <a class="card nnh" href="./nnh/">
+      <div class="mark">语</div>
+      <div class="zh-t">汉语语言学</div>
+      <div class="vi-t">Ngôn ngữ học</div>
+      <div class="desc">Ba giáo trình 汉语语音教程 · 汉字教程 · 汉语词汇教程.
+        <ul><li>Ghi chú chi tiết, flashcard</li><li>课后练习: bài tập gốc giáo trình + bài bổ sung</li><li>Đề cương 30 câu, thi thử theo cấu trúc đề</li></ul></div>
+      <span class="go">Vào website Ngôn ngữ học →</span>
+    </a>
+    <a class="card dnh" href="./dnh/">
+      <div class="mark">国</div>
+      <div class="zh-t">中国概况</div>
+      <div class="vi-t">Khái quát Trung Quốc</div>
+      <div class="desc">Lịch sử · Địa lý · Chính trị Trung Quốc.
+        <ul><li>Dòng thời gian lịch sử</li><li>Ngân hàng 126 câu Sử, 111 câu Địa, đề thi hết học phần</li><li>Kiểm tra theo chủ đề, đề tổng hợp, thi thử</li></ul></div>
+      <span class="go">Vào website Khái quát Trung Quốc →</span>
+    </a>
+    <a class="card c4" href="./c4/">
+      <div class="mark">写</div>
+      <div class="zh-t">综合技能4C</div>
+      <div class="vi-t">Kỹ năng tổng hợp 4C</div>
+      <div class="desc">繁体字 · 书信 · 图表作文 · 识别与翻译 · 四字格.
+        <ul><li>Tra cứu, chuyển đổi giản – phồn</li><li>Phòng luyện viết thư và biểu đồ</li><li>Ngân hàng 四字格 (成语 / 四字短语)</li></ul></div>
+      <span class="go">Vào website 4C →</span>
+    </a>
+  </div>
+  <h2>Kinh tế · 经济</h2>
+  <div class="grid two">
+    <a class="card ktqt" href="./ktqt/">
+      <div class="mark">世</div>
+      <div class="zh-t">世界经济概论</div>
+      <div class="vi-t">Kinh tế quốc tế</div>
+      <div class="desc">Đề cương ôn tập CHI3081, 10 bài giảng (讲).
+        <ul><li>38 câu hỏi ngắn kèm đáp án mẫu và 关键词</li><li>Flashcard, câu điền từ khóa lấy từ đáp án</li><li>Kiểm tra theo từng 讲, thi thử</li></ul></div>
+      <span class="go">Vào website Kinh tế quốc tế →</span>
+    </a>
+    <a class="card ktvv" href="./ktvv/">
+      <div class="mark">经</div>
+      <div class="zh-t">微观经济宏观经济</div>
+      <div class="vi-t">Kinh tế vi mô – vĩ mô</div>
+      <div class="desc">8 chủ đề theo đề cương phần một.
+        <ul><li>Bài tập giáo trình + bài tập làm thêm (có số trang)</li><li>8 câu tự luận với đáp án mẫu đã sửa</li><li>36 câu điền từ của đề ôn tập</li></ul></div>
+      <span class="go">Vào website Kinh tế vi mô – vĩ mô →</span>
+    </a>
+  </div>
+  <div class="note"><b>Chuyển dữ liệu học cũ:</b> mở <a href="https://claude.ai/artifact/BMmyfuc8qtirs8kxF38eTd#progress">MY STUDY HUB cũ</a> → Tiến độ học tập → Xuất file (.json). Sau đó vào từng website → “Nhập dữ liệu từ MY STUDY HUB cũ” và chọn file đó. Mỗi website chỉ lấy phần của môn mình. Hai website Kinh tế là môn mới nên không cần chuyển dữ liệu.</div>
+</div>
+</body>
+</html>

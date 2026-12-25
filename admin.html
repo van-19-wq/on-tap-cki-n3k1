@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản lý người học</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--card:#fff;--ink:#1f2a37;--mute:#5d6878;--line:#e5e1d6;--acc:#2b5b8f;--soft:#e6f0fa;--bad:#b8402f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:30px;margin:0 0 4px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:8px 12px;background:#fff;color:var(--ink)}
+button{cursor:pointer;font-weight:600}button.pri{background:var(--acc);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:12px}.stats div{background:var(--soft);border-radius:14px;padding:10px 16px}.stats b{display:block;font-size:26px;color:var(--acc);line-height:1.1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f3efe4;font-weight:700;white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover td{background:#f7f4ec}tr.on td{background:var(--soft)}
+.hist{background:#fafaf7}
+.hist ol{margin:6px 0;padding-left:22px;max-height:320px;overflow:auto}
+.err{color:var(--bad);font-weight:600}
+.pill{display:inline-block;background:var(--soft);color:var(--acc);border-radius:20px;padding:0 10px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>Quản lý người học</h1>
+  <p class="mute">Danh sách người đã nhập tên trên các trang ôn tập và lịch sử vào web của họ. Chỉ chủ trang đăng nhập được mới xem được.</p>
+
+  <section class="card" id="login" hidden>
+    <h2>Đăng nhập</h2>
+    <p class="mute small">Nhập email chủ trang. Một đường link đăng nhập sẽ được gửi vào hộp thư; bấm link đó trên chính máy này.</p>
+    <form id="lf" class="row"><input id="email" type="email" required placeholder="email@vi-du.com" autocomplete="email" style="flex:1 1 260px"><button class="pri" type="submit">Gửi link đăng nhập</button></form>
+    <p id="lmsg" class="small"></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="row" style="justify-content:space-between"><span class="mute small" id="who"></span><span class="row"><button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></span></div>
+    <div class="card"><div class="stats" id="stats"></div></div>
+    <div class="row">
+      <select id="fsite" aria-label="Lọc theo môn"><option value="">Mọi môn</option></select>
+      <input id="fq" placeholder="Tìm tên…" aria-label="Tìm tên" style="flex:1 1 220px">
+    </div>
+    <p id="msg" class="small"></p>
+    <div class="card scroll"><table><thead><tr><th>Tên</th><th>Môn</th><th>Lần đầu</th><th>Lần gần nhất</th><th>Số lượt</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="mute small">Một lượt = một lần mở web (mỗi tab trình duyệt tính một lần). Hai người trùng tên ở hai máy hiện thành hai dòng riêng. Chỉ ghi được ở bản trang riêng này, không ghi được ở bản trên claude.ai.</p>
+  </section>
+</main>
+<script>
+{
+const URL_ = 'https://facddkqfjzlgaqqqvztl.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhY2Rka3FmanpsZ2FxcXF2enRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxOTE2ODksImV4cCI6MjExMzc2NzY4OX0.2m7glGMq1NQaSpBXrOJcn7u5Mp_mlBXZjAU00tWq2Bs';
+const SITES = { nnh: 'Ngôn ngữ học', dnh: 'Khái quát TQ', c4: '4C', ktqt: 'Kinh tế quốc tế', ktvv: 'Kinh tế vi mô – vĩ mô', all: 'MY STUDY HUB' };
+const $ = (i) => document.getElementById(i);
+const SKEY = 'admin.session';
+let ses = null; try { ses = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch {}
+const save = (s) => { ses = s; try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch {} };
+const fmt = (t) => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+// Quay về từ link đăng nhập: token nằm trong #...
+if (location.hash.includes('access_token=')) {
+  const h = new URLSearchParams(location.hash.slice(1));
+  save({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), exp: Date.now() + (Number(h.get('expires_in') || 3600) - 60) * 1000 });
+  history.replaceState(null, '', location.pathname);
+} else if (location.hash.includes('error_description=')) {
+  const h = new URLSearchParams(location.hash.slice(1)); $('lmsg').textContent = 'Đăng nhập lỗi: ' + h.get('error_description'); history.replaceState(null, '', location.pathname);
+}
+
+async function token() {
+  if (!ses) return null;
+  if (Date.now() < ses.exp) return ses.access_token;
+  const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh_token }) });
+  if (!r.ok) { save(null); return null; }
+  const j = await r.json(); save({ access_token: j.access_token, refresh_token: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000 });
+  return j.access_token;
+}
+async function api(path, opt = {}) {
+  const t = await token(); if (!t) { show(); throw new Error('Phiên đăng nhập đã hết, hãy đăng nhập lại.'); }
+  const r = await fetch(`${URL_}/rest/v1/${path}`, { ...opt, headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error(`Lỗi ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r.status === 204 ? null : r.json();
+}
+
+$('lf').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('lmsg').textContent = 'Đang gửi…';
+  try {
+    const r = await fetch(`${URL_}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value.trim(), create_user: true }) });
+    $('lmsg').textContent = r.ok ? 'Đã gửi. Mở hộp thư (cả mục Spam) và bấm link đăng nhập.' : 'Không gửi được: ' + (await r.text()).slice(0, 160);
+  } catch (err) { $('lmsg').textContent = 'Không kết nối được: ' + err.message; }
+});
+$('logout').addEventListener('click', () => { save(null); show(); });
+$('reload').addEventListener('click', () => load());
+$('fsite').addEventListener('change', render); $('fq').addEventListener('input', render);
+
+let rows = [], openId = '', hist = {};
+async function load() {
+  $('msg').textContent = 'Đang tải…';
+  try {
+    rows = await api('learners?select=*&order=last_seen.desc&limit=5000');
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    const recent = await api(`visits?select=at&at=gte.${since}&limit=10000`);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const st = $('stats'); st.textContent = '';
+    for (const [n, l] of [[rows.length, 'người học'], [recent.filter((v) => new Date(v.at) >= today).length, 'lượt vào hôm nay'], [recent.length, 'lượt vào 7 ngày qua']]) { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; d.append(b, l); st.append(d); }
+    const fs = $('fsite'); const cur = fs.value; fs.length = 1;
+    for (const s of [...new Set(rows.map((r) => r.site))]) { const o = document.createElement('option'); o.value = s; o.textContent = SITES[s] || s; fs.append(o); }
+    fs.value = cur;
+    $('msg').textContent = rows.length ? '' : 'Chưa có ai, hoặc tài khoản này không phải chủ trang (chỉ email đã khai báo mới xem được).';
+    render();
+  } catch (err) { $('msg').textContent = err.message; $('msg').className = 'small err'; }
+}
+function render() {
+  const s = $('fsite').value, q = $('fq').value.trim().toLowerCase();
+  const tb = $('tb'); tb.textContent = '';
+  for (const r of rows.filter((r) => (!s || r.site === s) && (!q || r.name.toLowerCase().includes(q)))) {
+    const tr = document.createElement('tr'); tr.className = 'pick' + (r.id === openId ? ' on' : '');
+    for (const v of [r.name, SITES[r.site] || r.site, fmt(r.first_seen), fmt(r.last_seen), r.visits]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+    const td = document.createElement('td'); const del = document.createElement('button'); del.textContent = 'Xóa'; del.className = 'small';
+    del.addEventListener('click', async (e) => { e.stopPropagation(); if (del.dataset.ask) { try { await api(`learners?id=eq.${r.id}`, { method: 'DELETE' }); load(); } catch (err) { $('msg').textContent = err.message; } } else { del.dataset.ask = 1; del.textContent = 'Bấm lần nữa để xóa'; } });
+    td.append(del); tr.append(td);
+    tr.addEventListener('click', () => toggle(r.id));
+    tb.append(tr);
+    if (r.id === openId) {
+      const hr = document.createElement('tr'); const hd = document.createElement('td'); hd.colSpan = 6; hd.className = 'hist';
+      const h = hist[r.id];
+      if (!h) hd.textContent = 'Đang tải lịch sử…';
+      else { const t = document.createElement('b'); t.textContent = `Lịch sử vào web (${h.length} lượt gần nhất)`; const ol = document.createElement('ol');
+        for (const v of h) { const li = document.createElement('li'); li.textContent = `${fmt(v.at)} · ${SITES[v.site] || v.site} · mở ${v.page || '#home'} · ${/Mobi|Android/i.test(v.ua || '') ? 'điện thoại' : 'máy tính'}`; ol.append(li); }
+        hd.append(t, ol); }
+      hr.append(hd); tb.append(hr);
+    }
+  }
+}
+async function toggle(id) {
+  openId = openId === id ? '' : id; render();
+  if (openId && !hist[id]) { try { hist[id] = await api(`visits?select=at,site,page,ua&learner_id=eq.${id}&order=at.desc&limit=200`); } catch (err) { hist[id] = []; $('msg').textContent = err.message; } render(); }
+}
+function show() {
+  const on = !!ses; $('login').hidden = on; $('app').hidden = !on;
+  if (on) { try { const p = JSON.parse(atob(ses.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); $('who').textContent = 'Đăng nhập: ' + (p.email || ''); } catch {} load(); }
+}
+show();
+}
+</script>
+</body>
+</html>
