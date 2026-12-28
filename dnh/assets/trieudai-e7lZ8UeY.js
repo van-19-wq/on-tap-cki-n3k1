@@ -517,7 +517,7 @@ sum: 唐朝以后50多年的分裂局面 || Hơn 50 năm chia cắt sau nhà Đ�
 刘知远 || Lưu Tri Viễn || 后汉建立者 || Người lập Hậu Hán || BS
 郭威 || Quách Uy || 后周建立者 || Người lập Hậu Chu || BS
 柴荣 || Sài Vinh || 周世宗，为统一打基础 || Chu Thế Tông, đặt nền cho thống nhất || BS
-李煜 || Lý Dục || 南唐后主，词人 || Hậu chủ Nam Đường, nhà làm từ || BS
+李煜 || Lý Dục || 南唐后主，词人 || Hậu chủ Nam Đường, tác giả từ || BS
 
 # beisong || 北宋 || Bắc Tống || 960—1127 || 960 – 1127 || 东京（汴京，今开封） || Đông Kinh (Biện Kinh, nay là Khai Phong) || 宋太祖赵匡胤 || Tống Thái Tổ Triệu Khuông Dận || 960 || 1127
 sum: 重文抑武，经济文化科技高度繁荣 || Trọng văn ức võ, kinh tế, văn hóa, khoa học rất phồn vinh
@@ -533,8 +533,8 @@ sum: 重文抑武，经济文化科技高度繁荣 || Trọng văn ức võ, kin
 推广**占城稻**，人口从980年的3710万增至1124年的12600万 || Phổ biến **lúa Chiêm Thành**, dân số từ 37,1 triệu (980) lên 126 triệu (1124) || PPT 81
 出现世界最早的纸币“**交子**” || Xuất hiện tiền giấy sớm nhất thế giới "**giao tử**" || BS
 @cul
-**宋词**：柳永（婉约）、苏轼（豪放） || **Từ đời Tống**: Liễu Vĩnh (uyển ước), Tô Thức (hào phóng) || GT 151
-**理学**兴起：程颢、程颐；四大书院 || **Lý học** ra đời: Trình Hạo, Trình Di; bốn thư viện lớn || GT 109, 131
+**宋词**：柳永（婉约）、苏轼（豪放） || **Tống từ** (thể loại "từ"): Liễu Vĩnh (uyển ước), Tô Thức (hào phóng) || GT 151
+**理学**兴起：程颢、程颐；四大书院 || **Lý học** ra đời: Trình Hạo, Trình Di; bốn thư viện (trường tư) lớn || GT 109, 131
 张择端《**清明上河图**》；司马光《资治通鉴》 || Trương Trạch Đoan vẽ "**Thanh minh thượng hà đồ**"; Tư Mã Quang viết "Tư trị thông giám" || GT 168; BS
 @tec
 **毕昇**发明**活字印刷**（庆历年间） || **Tất Thăng** phát minh **in chữ rời** (niên hiệu Khánh Lịch) || GT 102–103
@@ -550,8 +550,8 @@ sum: 重文抑武，经济文化科技高度繁荣 || Trọng văn ức võ, kin
 王安石 || Vương An Thạch || 变法改革家 || Nhà cải cách || BS
 司马光 || Tư Mã Quang || 史学家，《资治通鉴》 || Sử gia, "Tư trị thông giám" || BS
 包拯 || Bao Chửng || 清官“包青天” || Quan thanh liêm "Bao Thanh Thiên" || BS
-苏轼 || Tô Thức (Tô Đông Pha) || 豪放派词人，书法家 || Nhà làm từ phái hào phóng, nhà thư pháp || GT 151, 167
-柳永 || Liễu Vĩnh || 婉约派词人 || Nhà làm từ phái uyển ước || GT 151
+苏轼 || Tô Thức (Tô Đông Pha) || 豪放派词人，书法家 || Tác giả từ phái hào phóng, nhà thư pháp || GT 151, 167
+柳永 || Liễu Vĩnh || 婉约派词人 || Tác giả từ phái uyển ước || GT 151
 程颢、程颐 || Trình Hạo, Trình Di || 理学奠基人 || Người đặt nền Lý học || GT 131
 毕昇 || Tất Thăng || 发明活字印刷 || Phát minh in chữ rời || GT 102
 沈括 || Thẩm Quát || 科学家 || Nhà khoa học || BS
@@ -584,7 +584,7 @@ sum: 偏安江南，经济重心南移 || Giữ nửa phía nam, trọng tâm ki
 岳飞 || Nhạc Phi || 抗金英雄 || Anh hùng chống Kim || GT 18
 秦桧 || Tần Cối || 主和派，陷害岳飞 || Phái chủ hòa, hãm hại Nhạc Phi || BS
 朱熹 || Chu Hi || 理学家，1130—1200 || Nhà Lý học, 1130–1200 || GT 131
-辛弃疾 || Tân Khí Tật || 爱国词人 || Nhà làm từ yêu nước || GT 151
+辛弃疾 || Tân Khí Tật || 爱国词人 || Tác giả từ yêu nước || GT 151
 陆游 || Lục Du || 爱国诗人 || Nhà thơ yêu nước || GT 152
 李清照 || Lý Thanh Chiếu || 两宋之际的女词人 || Nữ tác giả từ sống qua hai thời Tống || BS
 文天祥 || Văn Thiên Tường || 抗元英雄，《正气歌》 || Anh hùng chống Nguyên, "Chính khí ca" || GT 18; BS
